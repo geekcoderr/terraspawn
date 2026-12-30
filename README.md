@@ -2,98 +2,202 @@
 
 **Spawn. Experiment. Destroy.**
 
-A configurable, Terraform-native EC2 provisioning toolkit for developers, DevOps engineers and cloud enthusiasts. Select your own AMI, instance type, region and bootstrap method; launch an environment, experiment, then destroy it.
+A lightweight, Terraform-native framework to spin up disposable EC2 environments for development, experimentation, and testing — with password-based SSH access and no PEM key management.
 
-TerraSpawn is an independently named community project. It is not an official AWS, HashiCorp, Terraform or Canonical product and does not imply endorsement or affiliation. The name is used as a project identifier; the `project_name` variable lets users customize AWS tags. No claim of exclusive rights to that name is made.
+## Quick Start
 
-## Supported modes
+> These are the only steps required to provision, access, and destroy a temporary Linux server.
 
-| Mode | AMI | Bootstrap | Access |
-| --- | --- | --- | --- |
-| linux-password | Linux cloud images with cloud-init, systemd, OpenSSH, shadow tools and an existing non-root login user | Built-in password/hostname/SSH setup; optional shell/YAML | Password SSH, no PEM |
-| custom | Any compatible, launchable EC2 HVM EBS AMI, including Windows or custom appliances | Raw OS-specific user data, or none | User-defined; optional existing EC2 key pair |
-
-EC2 infrastructure is OS-independent. OS initialization is not: Windows uses an agent such as EC2Launch and is not automatically password-SSH enabled by the Linux script. In custom mode configure operating system access and user data using the AMI's own documentation. Non-HVM and instance-store root AMIs are outside this project's scope.
-
-## Quick start
-
-Requirements: Terraform >= 1.5, AWS credentials, SSH client and OpenSSL for Linux password mode. Use an existing accessible subnet, or a healthy default VPC with compatible default subnets. Ensure IAM allows EC2 lifecycle/discovery and optional SSM GetParameter, and EBS encryption.
+### 1. Setup
 
 ```bash
+git clone https://github.com/geekcoderr/terraspawn.git
+cd terraspawn
+
 cp terraform.tfvars.example terraform.tfvars
-chmod 600 terraform.tfvars
-terraform init
+vim terraform.tfvars
 ```
 
-Edit your configuration. The included Ubuntu settings are examples, not restrictions. To use an explicit AMI:
+Configure your preferred region, AMI, instance type, storage, SSH username, and trusted IP address.
 
-```hcl
-ami_id            = "ami-REPLACE_WITH_REAL_ID"
-ami_ssm_parameter = null
-ami_owners        = ["REPLACE_WITH_TRUSTED_OWNER"]
-```
-
-Alternatively supply an SSM parameter that contains a regional AMI ID. Set **exactly one** source. The chosen instance type must support the AMI architecture. Set architecture to null to infer it.
-
-For Linux password mode, set the existing user appropriate for the image (e.g. ubuntu or ec2-user), and set allowed_ssh_cidr to your own trusted public IPv4/32.
+### 2. Spawn
 
 ```bash
-openssl passwd -6
-terraform validate
+terraform init
+
+export TF_VAR_ssh_password_hash="$(openssl passwd -6)"
+
 terraform plan -out=tfplan
-terraform show tfplan
 terraform apply tfplan
+```
+
+### 3. Connect
+
+```bash
 terraform output -raw ssh_command
 ```
 
-Paste the generated hash at the plan prompt. Use the original password for SSH. Verify the host key before login; wait for Cloud-init to finish. You may instead provide the same hash through TF_VAR_ssh_password_hash. Never use plaintext in configuration.
+Execute the displayed SSH command and enter your original password.
 
-For Amazon Linux 2023 see `examples/amazon-linux.tfvars.example`. For other AMIs see `examples/custom-os.tfvars.example`. Copy a chosen example into terraform.tfvars, replace placeholders and adjust the region, architecture, hardware and access settings.
+**No PEM key required.**
 
-In custom mode set `ssh_password_hash = null` explicitly (Terraform cannot conditionally prompt for a required input), `bootstrap_mode = "custom"`, and optionally supply `custom_init_file` using the format accepted by that AMI. No built-in Linux bootstrap runs. Configure additional TCP/UDP ingress, key_name or other OS-specific access as appropriate.
+Allow Cloud-init to complete before connecting.
+
+### 4. Destroy
+
+Done experimenting? Remove the infrastructure:
+
+```bash
+terraform destroy
+```
+
+Confirm the destruction when prompted.
+
+---
+
+## Prerequisites
+
+Before getting started, ensure you have:
+
+- Terraform
+- Configured AWS credentials
+- OpenSSL
+- SSH client
+- An accessible AWS subnet or a compatible default VPC
+
+## Features
+
+- Configurable EC2 instance types and AWS regions
+- Dynamic ARM64 and x86_64 architecture support
+- Direct AMI selection or SSM-based AMI discovery
+- Password-based Linux SSH authentication
+- Optional custom OS initialization
+- Encrypted EBS storage
+- IMDSv2 enforcement
+- Native Terraform lifecycle management
+
+## Configuration
+
+All infrastructure parameters are managed through `terraform.tfvars`.
+
+| Parameter | Purpose |
+|-----------|---------|
+| `project_name` | Custom project identifier |
+| `aws_region` | AWS deployment region |
+| `instance_name` | EC2 instance name |
+| `instance_type` | CPU and memory specification |
+| `architecture` | ARM64, x86_64, or automatic detection |
+| `ami_id` | Custom AMI |
+| `ami_ssm_parameter` | Dynamic AMI discovery |
+| `root_volume_size` | Storage size |
+| `subnet_id` | Optional existing subnet |
+| `ssh_username` | Linux login user |
+| `allowed_ssh_cidr` | Allowed SSH source |
+| `bootstrap_mode` | OS initialization method |
+| `custom_init_file` | Optional initialization file |
+
+Set `architecture = null` to derive the architecture automatically from the selected AMI.
+
+## Bootstrap Modes
+
+| Mode | Description |
+|------|-------------|
+| `linux-password` | Configures password-based SSH on compatible Linux cloud images |
+| `custom` | Allows OS-specific initialization through custom user data |
+
+Linux password mode requires Cloud-init, systemd, OpenSSH, and an existing non-root user.
+
+For custom mode, set `ssh_password_hash = null` and configure the appropriate access method for your chosen operating system.
+
+## Supported Instance Examples
+
+| Instance | Architecture | vCPU | RAM |
+|----------|-------------|------|-----|
+| t2.small | x86_64 | 1 | 2 GiB |
+| t3.small | x86_64 | 2 | 2 GiB |
+| t3a.small | x86_64 | 2 | 2 GiB |
+| t4g.small | ARM64 | 2 | 2 GiB |
+
+TerraSpawn is not limited to these instance types or a specific operating system.
+
+## Optional Verification
+
+The following commands are useful for troubleshooting, learning, and validating your deployment. They are not mandatory for the quick-start workflow.
+
+### Validate Terraform
+
+```bash
+terraform fmt -recursive
+terraform validate
+terraform show tfplan
+```
+
+### Inspect Infrastructure
+
+```bash
+terraform output
+terraform state list
+```
+
+### Verify Operating System
+
+Run inside the provisioned server:
+
+```bash
+cat /etc/os-release
+uname -m
+nproc
+free -h
+df -h
+```
+
+### Verify Cloud-init
+
+```bash
+sudo cloud-init status --wait
+sudo cloud-init status --long
+```
+
+### Verify SSH Authentication
+
+```bash
+sudo sshd -T | grep -E \
+'passwordauthentication|pubkeyauthentication|permitrootlogin'
+```
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-  A[terraform.tfvars] --> B[Terraform Core]
-  B --> C[AMI ID or SSM lookup]
-  C --> D[AMI and instance architecture validation]
-  B --> E{Bootstrap mode}
-  E -->|linux-password| F[Cloud-init multipart payload]
-  E -->|custom| G[Raw user data or none]
-  D --> H[EC2 and security group]
-  F --> H
-  G --> H
-  H --> I[AMI boot and OS-specific initialization]
+flowchart LR
+    A[Configuration] --> B[Terraform]
+    B --> C[AWS EC2]
+    C --> D[OS Initialization]
+    D --> E[SSH / Custom Access]
+    E --> F[Experiment]
+    F --> G[Destroy]
 ```
 
-## Destroy
+## Security Notes
 
-Use the original configuration and same working directory:
+- Restrict SSH access to trusted IP addresses.
+- Use strong, unique passwords.
+- Never commit credentials, password hashes, state files, or saved plans.
+- Keep the same password hash for subsequent Terraform operations.
+- Review execution plans before applying.
+- Destroy unused infrastructure to avoid AWS charges.
 
-```bash
-terraform plan -destroy -out=destroy.tfplan
-terraform show destroy.tfplan
-terraform apply destroy.tfplan
-```
+TerraSpawn provides manually managed disposable infrastructure, not automatic expiration.
 
-If prompted, provide the same original password hash. This project supports manual teardown, not automatic TTL expiry.
+## Disclaimer
 
-## Security and operational scope
+TerraSpawn is an independently named community project and is not affiliated with or endorsed by AWS, HashiCorp, Canonical, or any other vendor.
 
-- Choose only trusted AMIs and scripts. Check ownership, architecture, region, launch permissions and image requirements; optionally constrain ami_owners.
-- Restrict password-based SSH to one trusted public IP/32; 0.0.0.0/0 exposes it to the internet. Use a strong unique password. The built-in mode disables root and public-key SSH and allows only the selected existing user; it does not create users or grant sudo privileges.
-- Terraform state and plans, EC2 user data and Cloud-init caches can contain the hash and other secrets. Protect them; do not commit them. Base64 and gzip are not encryption.
-- IMDSv2 and encrypted EBS are enforced. No recovery role is created or key pair generated. Custom mode can attach a user-specified existing key. Some appliance, Windows, Marketplace or older AMIs have additional requirements; verify them before launch.
-- Changing the AMI, user data or hash can replace the instance. Pin an AMI ID and keep the same hash for normal changes. Root EBS is deleted on termination. Use separate state directories for separate VMs; do not migrate the old Ubuntu-only project state blindly to this edition.
-- The public IP can change after stop/start. A private subnet requires your own access path. AZ offerings are not a capacity guarantee. Compute, storage and public IPv4 can incur charges.
-- Commit the reviewed .terraform.lock.hcl generated by terraform init. No lock file or credentials are shipped.
-- Static source checks and Bash syntax checks were performed. Live Terraform provider validation and cross-distro AWS deployment have not been performed in the packaging environment.
+Users are responsible for managing, securing, and paying for the infrastructure they provision.
 
-## References
+## License
 
-- https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html
-- https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2launch-v2.html
-- https://developer.hashicorp.com/terraform
-- https://cloudinit.readthedocs.io/
+MIT License
+
+---
+
+**Spawn. Experiment. Destroy.**
