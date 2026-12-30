@@ -1,0 +1,24 @@
+project_name  = "MyProject"
+aws_region    = "us-east-1"
+instance_name = "custom-os-lab"
+instance_type = "t3.small"
+architecture  = null
+# Replace this placeholder with a trusted, launchable AMI ID in your region.
+ami_id            = "ami-00000000000000000"
+ami_ssm_parameter = null
+ami_owners        = null # optionally restrict to your trusted image owner
+root_volume_size  = null
+bootstrap_mode    = "custom"
+ssh_password_hash = null
+# Set a path to OS-appropriate user data (or leave empty).
+custom_init_file = ""
+# Configure access as required by your OS, e.g. existing key pair or RDP ingress.
+key_name         = null
+allowed_ssh_cidr = null
+# additional_ingress_rules = [{
+#   description = "RDP from trusted IP"
+#   protocol    = "tcp"
+#   from_port   = 3389
+#   to_port     = 3389
+#   cidr        = "203.0.113.10/32" # replace with your own IP
+# }]

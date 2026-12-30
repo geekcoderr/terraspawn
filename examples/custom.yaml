@@ -1,0 +1,3 @@
+#cloud-config
+# Optional sample. No packages or applications are installed.
+# Add your own cloud-config directives here.

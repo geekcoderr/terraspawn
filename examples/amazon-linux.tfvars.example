@@ -1,0 +1,13 @@
+project_name       = "TerraSpawn"
+aws_region         = "us-east-1"
+instance_name      = "amazon-linux-lab"
+instance_type      = "t4g.small"
+architecture       = null
+ami_id             = null
+ami_ssm_parameter  = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
+ami_owners         = ["amazon"]
+root_volume_size   = 20
+bootstrap_mode     = "linux-password"
+ssh_username       = "ec2-user"
+allowed_ssh_cidr   = null # replace with trusted IPv4/32
+custom_init_file   = ""

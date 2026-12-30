@@ -1,0 +1,25 @@
+# Local Terraform artifacts
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+tfplan
+tfplan.*
+*.tfplan
+*.tfplan.*
+crash.log
+crash.*.log
+
+# Private variables and credentials
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+.env
+.env.*
+*.pem
+*.key
+
+# Local logs and editor files
+*.log
+.vscode/
+.idea/

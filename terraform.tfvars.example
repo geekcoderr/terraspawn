@@ -1,0 +1,29 @@
+# These example values are not hardcoded platform restrictions.
+project_name  = "TerraSpawn"
+aws_region    = "us-east-1"
+instance_name = "ephemeral-lab"
+instance_type = "t4g.small"
+architecture  = null # infer from AMI; optionally assert x86_64 or arm64
+
+# Select exactly one: explicit AMI ID OR an SSM parameter that returns an AMI ID.
+ami_id            = null
+ami_ssm_parameter = "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
+ami_owners        = ["099720109477"] # Ubuntu example; change to the actual trusted owner for other images.
+
+# Optional existing subnet ID. Null selects a compatible default subnet.
+subnet_id                   = null
+associate_public_ip_address = true
+account_id                  = null
+root_volume_size            = 20
+root_volume_type            = "gp3"
+
+# Linux mode assumes an existing cloud-image user, e.g. ubuntu or ec2-user.
+bootstrap_mode = "linux-password"
+ssh_username   = "ubuntu"
+# Replace null with your trusted public IPv4/32 before using Linux password mode.
+allowed_ssh_cidr = null
+custom_init_file = ""
+key_name         = null
+
+# Generate with openssl passwd -6 and paste the hash during terraform plan.
+# In custom mode only, set ssh_password_hash = null to bypass the prompt.
